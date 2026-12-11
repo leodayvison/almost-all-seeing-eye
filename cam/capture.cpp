@@ -1,6 +1,9 @@
 #include <Arduino.h>
 #include <esp_camera.h>
+#include <freertos/FreeRTOS.h>
+#include "freertos/queue.h"
 #include "camConfig.h"
+#include "queue.h"
 
 
 void vCapture(void *pvParameters) {
@@ -44,6 +47,11 @@ void vCapture(void *pvParameters) {
   }
 
   for(;;) {
+    camera_fb_t *fb = esp_camera_fb_get();
 
+    if (fb != NULL) {
+      xQueueSend(frame_queue, &fb, portMAX_DELAY);
+    }
+    
   }
 }
