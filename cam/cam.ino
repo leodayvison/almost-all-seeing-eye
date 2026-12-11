@@ -34,7 +34,7 @@ void handleCapture() {
 void setup() {
   Serial.begin(115200);
 
-  /*TESTE COM WEB SERVER WiFi.begin("GCNET - Leonardo", "13037815");
+  /*TESTE COM WEB SERVER WiFi.begin("", "");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
   }
