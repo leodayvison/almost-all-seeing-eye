@@ -1,3 +1,6 @@
+#ifndef CAMCFG_H
+#define CAMCFG_H
+
 #define PWDN_GPIO_NUM  32
 #define RESET_GPIO_NUM -1 // O reset é feito via software
 #define XCLK_GPIO_NUM  0
@@ -16,4 +19,4 @@
 #define HREF_GPIO_NUM  23
 #define PCLK_GPIO_NUM  22
 
-
+#endif

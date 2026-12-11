@@ -5,7 +5,16 @@
 #include <arpa/inet.h>   // inet_ntop(), inet_addr()
 #include <unistd.h>     // close()
 
-void vUdpListener(void *pvParameters) {
+void udpPacketBuild(camera_fb_t *fb) {
+  size_t payloadSize = fb->len;
+  uint8_t packet[sizeof(packet_header_t) + payloadSize];
+  
+  
+
+
+}
+
+void vUdpSend(void *pvParameters) {
   
 
   for(;;) {

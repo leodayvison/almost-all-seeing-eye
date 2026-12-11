@@ -1,5 +1,11 @@
-// CONFIGURACAO DO SOCKET UDP MIL GRAU FILÉ ESSE COMENTÁRIO É DO LEO E NAO DA IA
+#ifndef UDPCONF_H
+#define UDPCONF_H
 
+#define MAX_DATAGRAM_SIZE_BYTES 1200
+
+#include <esp_camera.h>
+
+// CONFIGURACAO DO SOCKET UDP MIL GRAU FILÉ ESSE COMENTÁRIO É DO LEO E NAO DA IA
 const char* ssid = "AASE - Access Point";
 const char* pass = "123456789";
 unsigned int localPort = 8889;
@@ -23,4 +29,7 @@ typedef struct {
 
 } sender_params_t;
 
-void vUdpListener(void *pvParameters);
+void udpPacketBuild(camera_fb_t *fb);
+void vUdpSend(void *pvParameters);
+
+#endif
