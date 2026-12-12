@@ -4,7 +4,7 @@
 #include <esp_camera.h>
 #include "camConfig.h"
 
-/* TESTE DE CAPTURA COM SERVIDOR WEB
+/*TESTE COM WEB SERVER
 
 #include <WiFi.h>
 #include <WebServer.h>
@@ -33,11 +33,18 @@ void handleCapture() {
 
 void setup() {
   Serial.begin(115200);
-
-  /*TESTE COM WEB SERVER WiFi.begin("", "");
+  /*TESTE COM WEB SERVER
+  WiFi.begin("GCNET - Leonardo", "13037815");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
   }
+
+  esp_err_t err = esp_camera_init(&config);
+  if (err != ESP_OK) {
+    Serial.printf("Falha ao iniciar a camera! erro: 0x%x", err);
+    return;
+  }
+  
   server.on("/capture", HTTP_GET, handleCapture);
   server.begin();
   Serial.println(WiFi.localIP());

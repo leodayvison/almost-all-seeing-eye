@@ -51,7 +51,8 @@ void vCapture(void *pvParameters) {
 
     if (fb != NULL) {
       xQueueSend(frame_queue, &fb, portMAX_DELAY);
-    }
+    } else Serial.println("Falha na captura!");
+    
     
   }
 }

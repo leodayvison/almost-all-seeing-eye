@@ -1,7 +1,7 @@
 #ifndef UDPCONF_H
 #define UDPCONF_H
 
-#define MAX_DATAGRAM_SIZE_BYTES 1200
+#define MAX_FRAGMENT_SIZE_BYTES 1200
 
 #include <esp_camera.h>
 
