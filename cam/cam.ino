@@ -3,6 +3,9 @@
 #include <freertos/queue.h>
 #include <esp_camera.h>
 #include "camConfig.h"
+#include "udpConfig.h"
+#include "capture.h"
+#include "queue.h"
 
 /*TESTE COM WEB SERVER
 
@@ -33,6 +36,10 @@ void handleCapture() {
 
 void setup() {
   Serial.begin(115200);
+  frame_queue = xQueueCreate(5, sizeof(camera_fb_t));
+
+  xTaskCreate(vCapture, "camera", 4096, NULL, 2, NULL);
+  xTaskCreate(vUdpSend, "transmission", 4096, NULL, 1, NULL);
   /*TESTE COM WEB SERVER
   WiFi.begin("GCNET - Leonardo", "13037815");
   while (WiFi.status() != WL_CONNECTED) {
