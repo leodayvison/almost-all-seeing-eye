@@ -40,6 +40,9 @@ void setup() {
 
   xTaskCreate(vCapture, "camera", 4096, NULL, 2, NULL);
   xTaskCreate(vUdpSend, "transmission", 4096, NULL, 1, NULL);
+
+
+  
   /*TESTE COM WEB SERVER
   WiFi.begin("GCNET - Leonardo", "13037815");
   while (WiFi.status() != WL_CONNECTED) {
