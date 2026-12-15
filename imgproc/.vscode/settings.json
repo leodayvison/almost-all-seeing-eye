@@ -23,7 +23,7 @@
     "board/esp32s3-builtin.cfg"
   ],
   "idf.port": "/dev/ttyACM0",
-  "idf.currentSetup": "/home/leodayvison/.espressif/v6.1.1/esp-idf",
+  "idf.currentSetup": "/home/andreV/.espressif/v6.1.1/esp-idf",
   "idf.customExtraVars": {
     "IDF_TARGET": "esp32s3"
   },
@@ -33,5 +33,5 @@
     "--query-driver=**",
     "--compile-commands-dir=/home/leodayvison/projetos/pdi_face_follower/imgproc/build"
   ],
-  "idf.flashType": "JTAG"
+  "idf.flashType": "UART"
 }

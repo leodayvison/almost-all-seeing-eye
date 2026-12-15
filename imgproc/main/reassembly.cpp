@@ -1,5 +1,6 @@
 #include "esp_timer.h"
 #include "reassembly.h"
+#include "face_tracker.h"
 #include "esp_log.h"
 #include <errno.h>
 
@@ -8,7 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 
-const char *TAG = "reassembly";
+static const char *TAG = "reassembly";
 
 bool image_reassembly_init(image_reassembly_t *ctx, const packet_header_t *header) {
 
@@ -80,6 +81,13 @@ bool image_reassembly_add(image_reassembly_t *ctx, const packet_header_t *header
         return false;
     }
 
+    if (ctx->state == RECEIVING && header->frame_id != ctx->frame_id) {
+        if ((int32_t)(header->frame_id - ctx->frame_id) > 0) {
+            image_reassembly_reset(ctx);
+        } else {
+            return false;
+        }
+    }
     // Se não existe imagem em andamento, inicia uma.
     if (ctx->state == IDLE) {
         if (!image_reassembly_init(ctx, header)) {
@@ -362,8 +370,8 @@ void vUdpReceiveTask(void *pvParameters)
                 (unsigned long)ctx.total_size
             );
 
-            // Processa o JPEG reconstruído.
-            //process_jpeg(ctx.buffer, ctx.total_size);
+            // Faz o controle dos motores.
+            face_tracker_update(ctx.buffer, ctx.total_size);
 
             // Libera o contexto após o processamento.
             image_reassembly_reset(&ctx);

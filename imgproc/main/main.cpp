@@ -2,6 +2,7 @@
 #include <driver/gpio.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#include "face_tracker.h"
 #include "human_face_detect.hpp"
 #include "dl_image_jpeg.hpp"
 
@@ -106,6 +107,8 @@ extern "C" void app_main(void)
     heap_caps_free(img_decoded.data);
     */
     wifi_init_sta();
+    servos_init();
+
     xTaskCreate(vUdpReceiveTask, "vUdpReceiveTask", 8192, NULL, 5, NULL);
 
 }

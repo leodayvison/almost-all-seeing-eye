@@ -1,10 +1,11 @@
 #include "faceIdentify.h"
-#include <array>
 #include "human_face_detect.hpp"
 #include "dl_image_jpeg.hpp"
-
+#include "esp_heap_caps.h"
 
 std::array<int, 2> faceIdentify(const uint8_t *jpeg_data, size_t jpeg_size) {
+
+    static HumanFaceDetect detect;   // cria uma vez só
 
     std::array<int, 2> face_center = {-1, -1};
 
@@ -14,21 +15,20 @@ std::array<int, 2> faceIdentify(const uint8_t *jpeg_data, size_t jpeg_size) {
     };
 
     auto img_decoded = dl::image::sw_decode_jpeg(img, dl::image::DL_IMAGE_PIX_TYPE_RGB888);
+    if (img_decoded.data == NULL) {
+        return face_center;          // JPEG inválido/corrompido
+    }
 
-    HumanFaceDetect *detect = new HumanFaceDetect();
-    auto &results = detect->run(img_decoded);
+    auto &results = detect.run(img_decoded);
 
     if (!results.empty()) {
-        const auto &res = results.front(); 
+        const auto &res = results.front();
         if (res.box.size() == 4) {
-            int left = res.box[0];
-            int top = res.box[1];
-            int right = res.box[2];
-            int bottom = res.box[3];
-
-            face_center[0] = (left + right) / 2; // Coordenada X
-            face_center[1] = (top + bottom) / 2; // Coordenada Y
+            face_center[0] = (res.box[0] + res.box[2]) / 2;
+            face_center[1] = (res.box[1] + res.box[3]) / 2;
         }
     }
+
+    heap_caps_free(img_decoded.data);
     return face_center;
 }
