@@ -32,5 +32,6 @@
     "--background-index",
     "--query-driver=**",
     "--compile-commands-dir=/home/leodayvison/projetos/pdi_face_follower/imgproc/build"
-  ]
+  ],
+  "idf.flashType": "JTAG"
 }
