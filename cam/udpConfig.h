@@ -15,10 +15,10 @@ typedef struct {
   uint32_t frame_id;
   uint16_t fragment_id;
   uint16_t total_fragments;
-  uint16_t payload_size;
+  uint32_t total_size;
 } packet_header_t;
 
-
+void initSoftAP(void);
 void vUdpSend(void *pvParameters);
 
 #endif

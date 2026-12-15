@@ -14,8 +14,8 @@
 
 static const char *TAG = "wifi";
 
-#define WIFI_SSID ""
-#define WIFI_PASSWORD ""
+#define WIFI_SSID "AASE - Access Point"
+#define WIFI_PASSWORD "123456789"
 
 static EventGroupHandle_t wifi_event_group;
 
@@ -35,7 +35,7 @@ static void wifi_event_handler(
     } else if (event_base == WIFI_EVENT &&
                event_id == WIFI_EVENT_STA_DISCONNECTED) {
 
-        ESP_LOGW(TAG, "Wi-Fi desconectado. Tentando novamente...");
+        ESP_LOGW(TAG, "Wi-Fi desconectado. Motivo do erro: %d. Tentando novamente...", ((wifi_event_sta_disconnected_t *)event_data)->reason);
         xEventGroupClearBits(wifi_event_group, WIFI_CONNECTED_BIT);
         esp_wifi_connect();
 

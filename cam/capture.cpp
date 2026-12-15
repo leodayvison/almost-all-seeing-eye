@@ -43,7 +43,8 @@ void vCapture(void *pvParameters) {
 
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
-    Serial.printf("Falha ao iniciar a camera! erro: 0x%x", err);
+    Serial.printf("Falha ao iniciar a camera! erro: 0x%x\n", err);
+    vTaskDelete(NULL);
     return;
   }
 
@@ -52,6 +53,9 @@ void vCapture(void *pvParameters) {
 
     if (fb != NULL) {
       xQueueSend(frame_queue, &fb, portMAX_DELAY);
-    } else Serial.println("Falha na captura!");
+    } else {
+      Serial.println("Falha na captura!");
+      vTaskDelay(pdMS_TO_TICKS(100));
+    }
   }
 }

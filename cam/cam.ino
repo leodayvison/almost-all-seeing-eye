@@ -36,10 +36,16 @@ void handleCapture() {
 
 void setup() {
   Serial.begin(115200);
-  frame_queue = xQueueCreate(5, sizeof(camera_fb_t));
+  delay(500);
 
-  xTaskCreate(vCapture, "camera", 4096, NULL, 2, NULL);
-  xTaskCreate(vUdpSend, "transmission", 4096, NULL, 1, NULL);
+  // Inicia o SoftAP antes da câmera para evitar disputa durante o boot do Wi-Fi
+  initSoftAP();
+
+  frame_queue = xQueueCreate(5, sizeof(camera_fb_t *));
+
+  // Fixadas no Core 1 para deixar o Core 0 livre para a pilha Wi-Fi/SoftAP
+  xTaskCreatePinnedToCore(vCapture, "camera", 4096, NULL, 2, NULL, 1);
+  xTaskCreatePinnedToCore(vUdpSend, "transmission", 8192, NULL, 1, NULL, 1);
 
 
   
@@ -63,9 +69,5 @@ void setup() {
 }
 
 void loop() {
-  /*TESTE COM WEB SERVER
-  server.handleClient();
-  */
-
-
+  vTaskDelay(pdMS_TO_TICKS(1000));
 }
