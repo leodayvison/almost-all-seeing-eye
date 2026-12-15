@@ -8,6 +8,7 @@
 
 void vCapture(void *pvParameters) {
   uint32_t frameID = 0;
+
   camera_config_t config = {
     .pin_pwdn = PWDN_GPIO_NUM,
     .pin_reset = RESET_GPIO_NUM,
@@ -52,7 +53,5 @@ void vCapture(void *pvParameters) {
     if (fb != NULL) {
       xQueueSend(frame_queue, &fb, portMAX_DELAY);
     } else Serial.println("Falha na captura!");
-    
-    
   }
 }

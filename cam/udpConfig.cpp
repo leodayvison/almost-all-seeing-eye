@@ -14,7 +14,7 @@ void vUdpSend(void *pvParameters) {
   uint16_t frame_id = 0;
   const char* ssid = "AASE - Access Point";
   const char* pass = "123456789";
-  const char* destIp = "";
+  const char* destIp = "192.168.0.165";
   unsigned int localPort = 8889;
 
   while (!WiFi.softAP(ssid, pass)) {
@@ -33,7 +33,6 @@ void vUdpSend(void *pvParameters) {
   
   for(;;) {
     camera_fb_t *fb;
-    
 
     if (xQueueReceive(frame_queue, &fb, portMAX_DELAY) != pdPASS) {
       continue;
