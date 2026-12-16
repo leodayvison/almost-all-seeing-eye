@@ -8,9 +8,7 @@
 #include <unistd.h>     // close()
 #include "udpConfig.h"
 #include "queue.h"
-
-
-static volatile uint32_t client_ip_addr = 0;
+#include "ota.h"
 
 static void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
   switch (event) {
@@ -19,16 +17,12 @@ static void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
       break;
 
     case ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED:
-      client_ip_addr = info.wifi_ap_staipassigned.ip.addr;
       Serial.print("IP atribuído à estação: ");
-      Serial.println(IPAddress(client_ip_addr));
+      Serial.println(IPAddress(info.wifi_ap_staipassigned.ip.addr));
       break;
 
     case ARDUINO_EVENT_WIFI_AP_STADISCONNECTED:
       Serial.println("Estação desconectada do Access Point!");
-      if (WiFi.softAPgetStationNum() == 0) {
-        client_ip_addr = 0;
-      }
       break;
 
     default:
@@ -56,7 +50,7 @@ void initSoftAP(void) {
 
 void vUdpSend(void *pvParameters) {
   uint32_t frame_id = 0;
-  const char* defaultDestIp = "192.168.4.2";
+  const char* destIp = "192.168.4.2";
   unsigned int localPort = 8889;
 
   int fd = socket(AF_INET, SOCK_DGRAM, 0);
@@ -69,30 +63,35 @@ void vUdpSend(void *pvParameters) {
   struct sockaddr_in destAddr = {};
   destAddr.sin_family = AF_INET;
   destAddr.sin_port = htons(localPort);
-  inet_pton(AF_INET, defaultDestIp, &destAddr.sin_addr);
+  inet_pton(AF_INET, destIp, &destAddr.sin_addr);
 
   uint8_t imgpkg[sizeof(packet_header_t) + MAX_FRAGMENT_SIZE_BYTES];
 
   for(;;) {
-    camera_fb_t *fb = NULL;
-
-    if (xQueueReceive(frame_queue, &fb, portMAX_DELAY) != pdPASS || fb == NULL) {
+    if (ota_in_progress) {
+      vTaskDelay(pdMS_TO_TICKS(100));
       continue;
     }
 
-    // Só transmite quando houver uma estação conectada e com IP atribuído
-    uint32_t targetIp = client_ip_addr;
-    if (WiFi.softAPgetStationNum() == 0 || targetIp == 0) {
+    camera_fb_t *fb = NULL;
+
+    if (xQueueReceive(frame_queue, &fb, pdMS_TO_TICKS(100)) != pdPASS || fb == NULL) {
+      continue;
+    }
+
+    // Só transmite quando houver estação conectada e nenhum OTA em andamento
+    if (ota_in_progress || WiFi.softAPgetStationNum() == 0) {
       esp_camera_fb_return(fb);
       vTaskDelay(pdMS_TO_TICKS(50));
       continue;
     }
 
-    destAddr.sin_addr.s_addr = targetIp;
-
     uint16_t totalFragments = (fb->len + MAX_FRAGMENT_SIZE_BYTES - 1) / MAX_FRAGMENT_SIZE_BYTES; // CÁLCULO DO TETO DA DIVISÃO
 
     for (uint16_t i = 0; i < totalFragments; i++) {
+      if (ota_in_progress) {
+        break;
+      }
       size_t offset = (size_t)i * MAX_FRAGMENT_SIZE_BYTES;
       size_t remaining = fb->len - offset;
       uint8_t *payload = fb->buf + offset;

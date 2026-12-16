@@ -7,8 +7,8 @@
 
 #define PAN_GPIO   4
 #define TILT_GPIO  5
-#define IMG_W      480
-#define IMG_H      320
+#define IMG_W      640
+#define IMG_H      480
 #define KP         0.05f
 #define DEADBAND   15
 #define SIGN_PAN   (-1)

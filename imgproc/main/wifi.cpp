@@ -2,6 +2,7 @@
 #include "wifi.h"
 
 #include <string.h>
+#include <lwip/inet.h>
 
 #include "esp_wifi.h"
 #include "esp_event.h"
@@ -75,8 +76,19 @@ void wifi_init_sta(void)
     // Inicializa o loop de eventos.
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
-    // Cria interface Station.
-    esp_netif_create_default_wifi_sta();
+    // Cria interface Station e configura IP estático 192.168.4.2.
+    esp_netif_t *sta_netif = esp_netif_create_default_wifi_sta();
+
+    esp_err_t dhcp_ret = esp_netif_dhcpc_stop(sta_netif);
+    if (dhcp_ret != ESP_OK && dhcp_ret != ESP_ERR_ESP_NETIF_DHCP_ALREADY_STOPPED) {
+        ESP_ERROR_CHECK(dhcp_ret);
+    }
+
+    esp_netif_ip_info_t ip_info = {};
+    ip_info.ip.addr      = ipaddr_addr("192.168.4.2");
+    ip_info.gw.addr      = ipaddr_addr("192.168.4.1");
+    ip_info.netmask.addr = ipaddr_addr("255.255.255.0");
+    ESP_ERROR_CHECK(esp_netif_set_ip_info(sta_netif, &ip_info));
 
     // Inicializa driver Wi-Fi.
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
