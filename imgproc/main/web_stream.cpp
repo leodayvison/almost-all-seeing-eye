@@ -19,6 +19,7 @@ static const char *TAG = "web_stream";
 
 // Último quadro, compartilhado entre a task UDP e a task do servidor.
 static SemaphoreHandle_t mutex;
+static SemaphoreHandle_t frame_ready_sem;
 static uint8_t *frame;
 static size_t frame_len, frame_cap;
 static uint32_t frame_seq;
@@ -39,14 +40,20 @@ static bool reserve(uint8_t **buf, size_t *cap, size_t need)
 void web_stream_publish(const uint8_t *jpeg, size_t size, const face_result_t &face)
 {
     if (mutex == NULL) return;
+    bool updated = false;
     xSemaphoreTake(mutex, portMAX_DELAY);
     if (reserve(&frame, &frame_cap, size)) {
         memcpy(frame, jpeg, size);
         frame_len = size;
         frame_face = face;
         frame_seq++;
+        updated = true;
     }
     xSemaphoreGive(mutex);
+
+    if (updated && frame_ready_sem != NULL) {
+        xSemaphoreGive(frame_ready_sem);
+    }
 }
 
 static esp_err_t index_handler(httpd_req_t *req)
@@ -75,15 +82,16 @@ async function show(jpeg, box) {
   canvas.width = img.width; canvas.height = img.height;
   g.drawImage(img, 0, 0);
   g.lineWidth = 2;
-  cross(160, 120, 'yellow');               // alvo: IMG_W/2, IMG_H/2
-  g.strokeRect(155, 115, 10, 10);          // zona morta: DEADBAND = 5
+  const cx0 = canvas.width / 2, cy0 = canvas.height / 2, db = 15;
+  cross(cx0, cy0, 'yellow');               // alvo: IMG_W/2, IMG_H/2
+  g.strokeRect(cx0 - db, cy0 - db, db * 2, db * 2); // zona morta: DEADBAND = 15
   const [x1, y1, x2, y2] = box;
   if (x1 < 0) { info.textContent = 'Nenhum rosto'; return; }
   const cx = Math.trunc((x1 + x2) / 2), cy = Math.trunc((y1 + y2) / 2);
   g.strokeStyle = 'lime';
   g.strokeRect(x1, y1, x2 - x1, y2 - y1);
   cross(cx, cy, 'red');
-  info.textContent = `Centro (${cx}, ${cy}) | erro x=${cx - 160} y=${cy - 120}`;
+  info.textContent = `Centro (${cx}, ${cy}) | erro x=${cx - cx0} y=${cy - cy0}`;
 }
 
 async function run() {
@@ -152,7 +160,11 @@ static esp_err_t stream_handler(httpd_req_t *req)
         xSemaphoreGive(mutex);
 
         if (len == 0 || (!is_new && esp_timer_get_time() - last_send < KEEPALIVE_US)) {
-            vTaskDelay(pdMS_TO_TICKS(20));
+            if (frame_ready_sem != NULL) {
+                xSemaphoreTake(frame_ready_sem, pdMS_TO_TICKS(200));
+            } else {
+                vTaskDelay(pdMS_TO_TICKS(20));
+            }
             continue;
         }
 
@@ -173,7 +185,7 @@ static esp_err_t stream_handler(httpd_req_t *req)
     return res;
 }
 
-static void start_server(uint16_t port, uint16_t ctrl_port, int sockets,
+static void start_server(uint16_t port, uint16_t ctrl_port, int sockets, size_t stack_size,
                          const char *uri, esp_err_t (*handler)(httpd_req_t *))
 {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
@@ -181,6 +193,9 @@ static void start_server(uint16_t port, uint16_t ctrl_port, int sockets,
     config.ctrl_port = ctrl_port;
     config.max_open_sockets = sockets;
     config.lru_purge_enable = true;
+    config.core_id = 0;
+    config.task_priority = 4;
+    config.stack_size = stack_size;
 
     httpd_handle_t server = NULL;
     ESP_ERROR_CHECK(httpd_start(&server, &config));
@@ -195,11 +210,13 @@ static void start_server(uint16_t port, uint16_t ctrl_port, int sockets,
 void web_stream_init(void)
 {
     mutex = xSemaphoreCreateMutex();
+    frame_ready_sem = xSemaphoreCreateBinary();
     configASSERT(mutex);
+    configASSERT(frame_ready_sem);
 
-    // Dois servidores: o stream prende a task do seu servidor enquanto durar.
-    start_server(80, 32768, 2, "/", index_handler);
-    start_server(STREAM_PORT, 32769, 1, "/stream", stream_handler);
+    // Dois servidores no Core 0: o stream prende a task do seu servidor enquanto durar.
+    start_server(80, 32768, 2, 4096, "/", index_handler);
+    start_server(STREAM_PORT, 32769, 1, 6144, "/stream", stream_handler);
 
-    ESP_LOGI(TAG, "Abra http://<IP da ESP> no navegador");
+    ESP_LOGI(TAG, "Web stream iniciado no Core 0 (abra http://192.168.4.2 no navegador)");
 }

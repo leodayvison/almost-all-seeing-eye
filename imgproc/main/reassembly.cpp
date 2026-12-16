@@ -1,7 +1,7 @@
 #include "esp_timer.h"
 #include "reassembly.h"
-#include "face_tracker.h"
-#include "web_stream.h"
+#include "frame_queue.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include <errno.h>
 
@@ -38,7 +38,8 @@ bool image_reassembly_init(image_reassembly_t *ctx, const packet_header_t *heade
     }
 
 
-    ctx->buffer = (uint8_t *)malloc(header->total_size);
+    ctx->buffer = (uint8_t *)heap_caps_malloc_prefer(
+        header->total_size, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_8BIT);
 
     if (ctx->buffer == NULL) {
         return false;
@@ -371,13 +372,11 @@ void vUdpReceiveTask(void *pvParameters)
                 (unsigned long)ctx.total_size
             );
 
-            // Faz o controle dos motores.
-            face_result_t face = face_tracker_update(ctx.buffer, ctx.total_size);
+            // Transfere o JPEG reconstruído para a task de processamento facial.
+            frame_queue_push(ctx.buffer, ctx.total_size, ctx.frame_id);
+            ctx.buffer = NULL;
 
-            // web servindo
-            web_stream_publish(ctx.buffer, ctx.total_size, face);
-
-            // Libera o contexto após o processamento.
+            // Libera o contexto (apenas o bitmap received, pois buffer foi transferido).
             image_reassembly_reset(&ctx);
         }
     }

@@ -4,6 +4,10 @@
 #include "driver/ledc.h"
 #include "faceIdentify.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "frame_queue.h"
+#include "web_stream.h"
 
 #define PAN_GPIO   4
 #define TILT_GPIO  5
@@ -88,4 +92,23 @@ face_result_t face_tracker_update(const uint8_t *jpeg, size_t size)
         track(center);
     }
     return face;
+}
+
+void vFaceProcessTask(void *pvParameters)
+{
+    ESP_LOGI(TAG, "Task de processamento facial iniciada no Core %d", xPortGetCoreID());
+    frame_item_t frame = {};
+
+    while (true) {
+        if (!frame_queue_pop(&frame, portMAX_DELAY)) {
+            continue;
+        }
+
+        face_result_t face = face_tracker_update(frame.data, frame.size);
+        web_stream_publish(frame.data, frame.size, face);
+        free(frame.data);
+
+        // Cede 1 tick para o IDLE1 alimentar o Task Watchdog quando há stream contínuo
+        vTaskDelay(1);
+    }
 }

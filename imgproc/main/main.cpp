@@ -15,6 +15,7 @@
 
 #include "wifi.h"
 #include "reassembly.h"
+#include "frame_queue.h"
 
 /*
 extern const uint8_t andredepre_jpg_start[] asm("_binary_andredepre_jpg_start");
@@ -107,10 +108,17 @@ extern "C" void app_main(void)
     delete detect;
     heap_caps_free(img_decoded.data);
     */
+    frame_queue_init();
     servos_init();
     wifi_init_sta();
+
+    // Task 1 (Core 0, prio 4): Servidor HTTP + stream MJPEG (esp_http_server)
     web_stream_init();
 
-    xTaskCreate(vUdpReceiveTask, "vUdpReceiveTask", 16384, NULL, 5, NULL);
+    // Task 2 (Core 0, prio 6): Recepção e remontagem de fragmentos UDP
+    xTaskCreatePinnedToCore(vUdpReceiveTask, "vUdpReceiveTask", 6144, NULL, 6, NULL, 0);
+
+    // Task 3 (Core 1, prio 5): Detecção facial + controle dos servos
+    xTaskCreatePinnedToCore(vFaceProcessTask, "vFaceProcessTask", 16384, NULL, 5, NULL, 1);
 
 }
