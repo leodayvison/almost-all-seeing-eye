@@ -5,6 +5,7 @@
 #include "face_tracker.h"
 #include "human_face_detect.hpp"
 #include "dl_image_jpeg.hpp"
+#include "web_stream.h"
 
 #include <lwip/sockets.h>
 #include <lwip/netdb.h> //esse serve para resolver nomes de host em endereços IP
@@ -108,6 +109,7 @@ extern "C" void app_main(void)
     */
     servos_init();
     wifi_init_sta();
+    web_stream_init();
 
     xTaskCreate(vUdpReceiveTask, "vUdpReceiveTask", 16384, NULL, 5, NULL);
 

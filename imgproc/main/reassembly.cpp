@@ -1,6 +1,7 @@
 #include "esp_timer.h"
 #include "reassembly.h"
 #include "face_tracker.h"
+#include "web_stream.h"
 #include "esp_log.h"
 #include <errno.h>
 
@@ -371,7 +372,10 @@ void vUdpReceiveTask(void *pvParameters)
             );
 
             // Faz o controle dos motores.
-            face_tracker_update(ctx.buffer, ctx.total_size);
+            face_result_t face = face_tracker_update(ctx.buffer, ctx.total_size);
+
+            // web servindo
+            web_stream_publish(ctx.buffer, ctx.total_size, face);
 
             // Libera o contexto após o processamento.
             image_reassembly_reset(&ctx);

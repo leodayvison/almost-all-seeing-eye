@@ -53,7 +53,6 @@ void servos_init(void)
     ledc_channel_config_t c = {};
     c.speed_mode = LEDC_LOW_SPEED_MODE;
     c.timer_sel  = LEDC_TIMER_0;
-    c.intr_type  = LEDC_INTR_DISABLE;
     c.hpoint     = 0;
 
     c.channel = LEDC_CHANNEL_0; c.gpio_num = PAN_GPIO;  c.duty = angle_to_duty(pan);  ESP_ERROR_CHECK(ledc_channel_config(&c));
@@ -81,12 +80,12 @@ void track(const int pos[2])
     servo_write(LEDC_CHANNEL_1, tilt);
 }
 
-void face_tracker_update(const uint8_t *jpeg, size_t size)
+face_result_t face_tracker_update(const uint8_t *jpeg, size_t size)
 {
-    std::array<int, 2> c = faceIdentify(jpeg, size);
-    if (c[0] < 0) {
-        ESP_LOGI(TAG, "Nenhum rosto detectado");
-        return;          // se nao tiver rosto
-    }else ESP_LOGI(TAG, "Rosto detectado em [%d, %d]", c[0], c[1]);
-    track(c.data());
+    face_result_t face = faceIdentify(jpeg, size);
+    if (face.x1 >= 0) {            // só move se tiver rosto
+        const int center[2] = {(face.x1 + face.x2) / 2, (face.y1 + face.y2) / 2};
+        track(center);
+    }
+    return face;
 }

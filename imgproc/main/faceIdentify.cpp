@@ -7,11 +7,11 @@
 
 static const char *TAG = "faceIdentify";
 
-std::array<int, 2> faceIdentify(const uint8_t *jpeg_data, size_t jpeg_size) {
+face_result_t faceIdentify(const uint8_t *jpeg_data, size_t jpeg_size) {
 
     static HumanFaceDetect detect;   // cria uma vez só
 
-    std::array<int, 2> face_center = {-1, -1};
+    face_result_t face;
 
     dl::image::jpeg_img_t img = {
         .data = (void *)jpeg_data,
@@ -30,7 +30,7 @@ std::array<int, 2> faceIdentify(const uint8_t *jpeg_data, size_t jpeg_size) {
             jpeg_size >= 2 ? jpeg_data[0] : 0,
             jpeg_size >= 2 ? jpeg_data[1] : 0
         );
-        return face_center;          // JPEG inválido/corrompido
+        return face;          // JPEG inválido/corrompido
     }
 
     const uint8_t *rgb = (const uint8_t *)img_decoded.data;
@@ -62,22 +62,11 @@ std::array<int, 2> faceIdentify(const uint8_t *jpeg_data, size_t jpeg_size) {
     if (!results.empty()) {
         const auto &res = results.front();
         if (res.box.size() == 4) {
-            face_center[0] = (res.box[0] + res.box[2]) / 2;
-            face_center[1] = (res.box[1] + res.box[3]) / 2;
-            ESP_LOGI(
-                TAG,
-                "Melhor deteccao: score=%.2f, box=[%d, %d, %d, %d], centro=[%d, %d]",
-                res.score,
-                res.box[0],
-                res.box[1],
-                res.box[2],
-                res.box[3],
-                face_center[0],
-                face_center[1]
-            );
+            face = {res.box[0], res.box[1], res.box[2], res.box[3]};
+            ESP_LOGI("faceIdentify", "Centro do rosto: (%d, %d)", (face.x1 + face.x2) / 2,(face.y1 + face.y2) / 2);
         }
     }
 
     heap_caps_free(img_decoded.data);
-    return face_center;
+    return face;
 }
