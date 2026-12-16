@@ -6,6 +6,7 @@
 #include "udpConfig.h"
 #include "capture.h"
 #include "queue.h"
+#include "ota.h"
 
 /*TESTE COM WEB SERVER
 
@@ -40,6 +41,7 @@ void setup() {
 
   // Inicia o SoftAP antes da câmera para evitar disputa durante o boot do Wi-Fi
   initSoftAP();
+  initOtaServer();
 
   frame_queue = xQueueCreate(5, sizeof(camera_fb_t *));
 
@@ -69,5 +71,6 @@ void setup() {
 }
 
 void loop() {
-  vTaskDelay(pdMS_TO_TICKS(1000));
+  handleOtaClient();
+  vTaskDelay(pdMS_TO_TICKS(10));
 }

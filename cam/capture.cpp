@@ -4,6 +4,7 @@
 #include "freertos/queue.h"
 #include "camConfig.h"
 #include "queue.h"
+#include "ota.h"
 
 
 void vCapture(void *pvParameters) {
@@ -33,7 +34,7 @@ void vCapture(void *pvParameters) {
     .ledc_channel = LEDC_CHANNEL_0,
 
     .pixel_format = PIXFORMAT_JPEG,
-    .frame_size = FRAMESIZE_HVGA,
+    .frame_size = FRAMESIZE_VGA,
 
     .jpeg_quality = 12,
     .fb_count = 1,
@@ -58,6 +59,11 @@ void vCapture(void *pvParameters) {
   }
 
   for(;;) {
+    if (ota_in_progress) {
+      vTaskDelay(pdMS_TO_TICKS(100));
+      continue;
+    }
+
     camera_fb_t *fb = esp_camera_fb_get();
 
     if (fb != NULL) {
