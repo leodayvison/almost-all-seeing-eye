@@ -106,9 +106,9 @@ extern "C" void app_main(void)
     delete detect;
     heap_caps_free(img_decoded.data);
     */
-    wifi_init_sta();
     servos_init();
+    wifi_init_sta();
 
-    xTaskCreate(vUdpReceiveTask, "vUdpReceiveTask", 8192, NULL, 5, NULL);
+    xTaskCreate(vUdpReceiveTask, "vUdpReceiveTask", 16384, NULL, 5, NULL);
 
 }

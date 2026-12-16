@@ -48,6 +48,15 @@ void vCapture(void *pvParameters) {
     return;
   }
 
+  sensor_t *s = esp_camera_sensor_get();
+  if (s != NULL) {
+    s->set_gain_ctrl(s, 1);                 // mantém AGC automático
+    s->set_gainceiling(s, GAINCEILING_4X);  // eleva levemente o teto de ganho (padrão 2x -> 4x)
+    s->set_exposure_ctrl(s, 1);             // mantém AEC automático
+    s->set_aec2(s, 1);                      // ativa AEC DSP para melhorar exposição interna
+    s->set_ae_level(s, 1);                  // compensação leve de exposição (+1, faixa -2..+2)
+  }
+
   for(;;) {
     camera_fb_t *fb = esp_camera_fb_get();
 
